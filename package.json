@@ -1,5 +1,5 @@
 {
-  "name": "hata",
+  "name": "hataori",
   "version": "1.0.0",
   "description": "HATAORI - TypeScript Merkle Lambda Linker SWC Plugin",
   "main": "dist/index.js",

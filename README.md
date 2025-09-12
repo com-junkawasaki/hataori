@@ -1,6 +1,6 @@
 # HATAORI - TypeScript Merkle Lambda Linker SWC Plugin
 
-[![npm version](https://badge.fury.io/js/hata.svg)](https://badge.fury.io/js/hata)
+[![npm version](https://badge.fury.io/js/hataori.svg)](https://badge.fury.io/js/hataori)
 [![GitHub](https://img.shields.io/github/stars/jun784/hataori)](https://github.com/jun784/hataori)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -17,7 +17,7 @@ HATAORI is a SWC plugin that implements a content-addressed function management 
 ## Installation
 
 ```bash
-npm install hata
+npm install hataori
 ```
 
 ## Quick Start
@@ -214,7 +214,7 @@ const result = await testExecutor.execute(address, args);
 ### Main Function
 
 ```typescript
-import { hata } from 'hata';
+import { hata } from 'hataori';
 
 // Use as SWC plugin
 const plugin = hata({
