@@ -30,9 +30,33 @@ export interface LinkManifest {
   abilities: string[];
 }
 
+/**
+ * Content Addressed Store (CAS) Interface
+ *
+ * CASはswc_plugin内で動作し、関数をハッシュベースで管理するストレージです。
+ * 各コンパイルセッションで独立したインスタンスが作成され、
+ * コンパイル完了時に破棄されることが一般的です。
+ */
 export interface ContentAddressedStore {
+  /**
+   * ハッシュをキーとしてデータを保存
+   * @param hash コンテンツのハッシュ値
+   * @param data 保存するデータ（関数定義など）
+   */
   store(hash: string, data: any): Promise<void>;
+
+  /**
+   * ハッシュからデータを取得
+   * @param hash コンテンツのハッシュ値
+   * @returns 保存されたデータ
+   */
   retrieve(hash: string): Promise<any>;
+
+  /**
+   * 指定されたハッシュのデータが存在するか確認
+   * @param hash コンテンツのハッシュ値
+   * @returns データが存在するかどうか
+   */
   has(hash: string): Promise<boolean>;
 }
 

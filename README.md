@@ -74,6 +74,49 @@ Source Code → AST Parse → Function Extract → Normalize → Dependency Anal
    Hash Gen → CAS Store → Name Resolve → Linker → Runtime Execute
 ```
 
+### Content Addressed Store (CAS)
+
+CAS は **SWC プラグイン内で動作する** ハッシュベースのストレージシステムです：
+
+- **セッション単位**: 各コンパイルセッションで独立したCASインスタンスを作成
+- **メモリ内**: デフォルトでメモリ内ストレージ（コンパイル完了時に破棄）
+- **永続化オプション**: ファイル/IPFSベースの永続ストレージも利用可能
+- **関数管理**: ハッシュによる関数定義の保存・取得・依存関係解決
+
+```typescript
+// CASの動作イメージ（プラグイン内）
+const cas = new MemoryCAS(); // 各ファイルコンパイルで新規作成
+
+// 関数をハッシュで保存
+await cas.store(functionHash, functionDefinition);
+
+// 依存関係から関数を取得
+const dependency = await cas.retrieve(dependencyHash);
+```
+
+### CASの動作フロー
+
+SWCプラグイン内でのCAS動作：
+
+```typescript
+// 1. 各ファイルコンパイルで新規CAS作成
+Program(program) {
+  const cas = new MemoryCAS(); // セッション単位
+
+  // 2. 関数を処理しながらCASに保存
+  const functions = extractFunctions(program);
+  for (const func of functions) {
+    const hash = generateHash(func);
+    await cas.store(hash, func); // ハッシュで保存
+  }
+
+  // 3. 依存関係解決時にCASから取得
+  const dependencies = await resolveDependencies(func.dependencies, cas);
+
+  // 4. コンパイル完了時にCAS破棄（メモリ内）
+}
+```
+
 ### プロセスノード
 
 - **source_parser**: SWC で TypeScript を AST にパース
@@ -81,7 +124,7 @@ Source Code → AST Parse → Function Extract → Normalize → Dependency Anal
 - **ast_normalizer**: AST を正規化（コメント・空白除去）
 - **dependency_analyzer**: 関数間の依存関係を分析
 - **hash_generator**: メルクルハッシュを生成
-- **cas_store**: Content Addressed Store に保存
+- **cas_store**: **CASに保存**（プラグイン内動作）
 - **name_resolver**: 名前からハッシュへの解決
 - **linker**: マニフェスト生成とリンク
 - **ability_checker**: 副作用制御の検証
@@ -103,6 +146,46 @@ export const logTime = (A: { clock: Clock; console: Console }) => () => {
   const time = A.clock.now();
   A.console.log(`Current time: ${time}`);
 };
+```
+
+## CASのSWCプラグイン内動作
+
+### コンパイルセッション単位のCAS
+
+CASは **SWCプラグインの実行環境内で動作** し、各コンパイルセッションで独立したストレージを提供します：
+
+```typescript
+// .swcrc
+{
+  "jsc": {
+    "experimental": {
+      "plugins": [
+        ["hata", {
+          "storeBackend": "memory"  // 各ファイルで新規CAS作成
+        }]
+      ]
+    }
+  }
+}
+
+// 各.tsファイルコンパイル時に：
+// 1. 新しいCASインスタンス作成
+// 2. ファイル内の関数をCASに保存
+// 3. 依存関係をCASから解決
+// 4. コンパイル完了時にCAS破棄
+```
+
+### 複数ファイル間でのCAS共有
+
+永続化オプションを使用すると、コンパイルセッション間でCASを共有できます：
+
+```typescript
+const plugin = hata({
+  storeBackend: 'file'  // または 'ipfs'
+});
+
+// この場合、複数の.tsファイル間でCASが共有され、
+// 関数定義の再利用と依存関係解決が可能
 ```
 
 ## 開発体験
@@ -136,8 +219,13 @@ import { hata } from 'hata';
 const plugin = hata({
   enableAbilities: true,
   hashAlgorithm: 'blake3',
-  storeBackend: 'memory'
+  storeBackend: 'memory'  // 'memory' | 'file' | 'ipfs'
 });
+
+// CASバックエンドオプション:
+// - 'memory': コンパイルセッション内の一時ストレージ（デフォルト）
+// - 'file': ファイルシステムベースの永続ストレージ
+// - 'ipfs': 分散型ストレージ（IPFS）
 ```
 
 ### ランタイム実行
@@ -187,5 +275,30 @@ MIT License - 詳細は [LICENSE](LICENSE) を参照してください。
 - [IPLD](https://github.com/ipld/ipld) - 分散データ構造
 
 ---
+
+## CASの設計原則
+
+### SWCプラグイン内動作の重要性
+
+CASは **コンパイル時処理の一部として機能** し、以下の特徴を持ちます：
+
+1. **セッション分離**: 各コンパイルセッションで独立したCASインスタンス
+2. **メモリ効率**: デフォルトでメモリ内動作（コンパイル完了時に自動破棄）
+3. **拡張性**: ファイル/IPFSベースの永続ストレージオプション
+4. **関数中心**: ハッシュベースの関数管理と依存関係解決
+
+```typescript
+// CASのライフサイクル
+Program(program) {
+  // 1. プラグイン実行開始時にCAS作成
+  const cas = new CAS();
+
+  // 2. コンパイル処理中にCAS使用
+  processFunctions(program, cas);
+
+  // 3. プラグイン実行終了時にCAS破棄
+  // (メモリ内なら自動破棄、永続化なら保存)
+}
+```
 
 **HATAORI** - 関数をハッシュで、純粋さを能力で、分散をネットワークで。
