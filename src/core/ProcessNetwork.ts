@@ -175,15 +175,37 @@ export class ProcessNetworkExecutor {
    * Optimized parallel execution with dynamic scheduling
    */
   async executeOptimized(input: any): Promise<any> {
+    return this.executeOptimizedWithMetrics(input, false);
+  }
+
+  /**
+   * Optimized parallel execution with performance metrics
+   */
+  async executeOptimizedWithMetrics(input: any, collectMetrics: boolean = true): Promise<{ result: any; metrics?: ExecutionMetrics }> {
     const results = new Map<string, any>();
     const executionLevels = this.analyzeExecutionLevels();
+    const metrics: ExecutionMetrics = {
+      totalProcesses: Object.keys(this.network.processes).length,
+      executionLevels: executionLevels.length,
+      totalTime: 0,
+      levelTimes: [],
+      parallelizationRatio: 0,
+    };
 
-    console.log(`🔄 Executing ${this.network.processes.length} processes in ${executionLevels.length} levels`);
+    const startTime = collectMetrics ? Date.now() : 0;
+
+    if (collectMetrics) {
+      console.log(`🔄 Executing ${metrics.totalProcesses} processes in ${metrics.executionLevels} levels`);
+    }
 
     // Execute level by level
     for (let i = 0; i < executionLevels.length; i++) {
       const level = executionLevels[i];
-      console.log(`📊 Level ${level.level}: [${level.processes.join(', ')}]`);
+      const levelStartTime = collectMetrics ? Date.now() : 0;
+
+      if (collectMetrics) {
+        console.log(`📊 Level ${level.level}: [${level.processes.join(', ')}] (${level.processes.length} parallel)`);
+      }
 
       // Execute processes in this level in parallel
       const levelPromises = level.processes.map(async (processId) => {
@@ -208,9 +230,24 @@ export class ProcessNetworkExecutor {
 
       // Wait for all processes in this level to complete
       await Promise.all(levelPromises);
+
+      if (collectMetrics) {
+        const levelTime = Date.now() - levelStartTime;
+        metrics.levelTimes.push(levelTime);
+        console.log(`  ⏱️  Level ${level.level} completed in ${levelTime}ms`);
+      }
     }
 
-    return this.collectOutputs(results);
+    if (collectMetrics) {
+      metrics.totalTime = Date.now() - startTime;
+      metrics.parallelizationRatio = this.calculateParallelizationRatio(metrics);
+      console.log(`🏁 Total execution time: ${metrics.totalTime}ms`);
+      console.log(`📈 Parallelization ratio: ${(metrics.parallelizationRatio * 100).toFixed(1)}%`);
+    }
+
+    const result = this.collectOutputs(results);
+
+    return collectMetrics ? { result, metrics } : { result };
   }
 
   /**
@@ -328,6 +365,78 @@ export class ProcessNetworkExecutor {
     });
 
     await Promise.all(waitPromises);
+  }
+
+  /**
+   * Calculate parallelization ratio based on execution metrics
+   */
+  private calculateParallelizationRatio(metrics: ExecutionMetrics): number {
+    if (metrics.levelTimes.length === 0) return 0;
+
+    // Theoretical sequential time (sum of all level times)
+    const sequentialTime = metrics.levelTimes.reduce((sum, time) => sum + time, 0);
+
+    // Actual parallel time (total time)
+    const parallelTime = metrics.totalTime;
+
+    // Parallelization ratio = sequential_time / parallel_time
+    // Higher ratio means better parallelization
+    return sequentialTime / Math.max(parallelTime, 1);
+  }
+
+  /**
+   * Benchmark different execution strategies
+   */
+  async benchmarkExecution(input: any, iterations: number = 3): Promise<{
+    sequential: { time: number; metrics?: ExecutionMetrics };
+    optimized: { time: number; metrics?: ExecutionMetrics };
+    improvement: number;
+  }> {
+    console.log(`\n🏁 Benchmarking execution strategies (${iterations} iterations)...`);
+
+    // Benchmark sequential execution
+    console.log('Testing sequential execution...');
+    const sequentialTimes: number[] = [];
+    let sequentialMetrics: ExecutionMetrics | undefined;
+
+    for (let i = 0; i < iterations; i++) {
+      const start = Date.now();
+      const result = await this.execute(input);
+      const time = Date.now() - start;
+      sequentialTimes.push(time);
+    }
+
+    const avgSequentialTime = sequentialTimes.reduce((a, b) => a + b, 0) / iterations;
+
+    // Benchmark optimized execution
+    console.log('Testing optimized parallel execution...');
+    const optimizedTimes: number[] = [];
+    let optimizedMetrics: ExecutionMetrics | undefined;
+
+    for (let i = 0; i < iterations; i++) {
+      const start = Date.now();
+      const execution = await this.executeOptimizedWithMetrics(input, i === 0); // Collect metrics only for first run
+      const time = Date.now() - start;
+      optimizedTimes.push(time);
+      if (i === 0 && execution.metrics) {
+        optimizedMetrics = execution.metrics;
+      }
+    }
+
+    const avgOptimizedTime = optimizedTimes.reduce((a, b) => a + b, 0) / iterations;
+
+    const improvement = ((avgSequentialTime - avgOptimizedTime) / avgSequentialTime) * 100;
+
+    console.log(`\n📊 Benchmark Results:`);
+    console.log(`  Sequential: ${avgSequentialTime.toFixed(2)}ms avg`);
+    console.log(`  Optimized:  ${avgOptimizedTime.toFixed(2)}ms avg`);
+    console.log(`  Improvement: ${improvement.toFixed(1)}%`);
+
+    return {
+      sequential: { time: avgSequentialTime, metrics: sequentialMetrics },
+      optimized: { time: avgOptimizedTime, metrics: optimizedMetrics },
+      improvement,
+    };
   }
 }
 

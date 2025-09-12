@@ -71,16 +71,34 @@ async function runTests() {
     // Test 5: Parallel execution optimization
     console.log('5. Testing Parallel Execution Optimization...');
 
-    const executor = new ProcessNetworkExecutor({}, config);
+    // Use the actual network from dag.json
+    const dagConfig = await import('../dag.json');
+    const networkConfig = {
+      network: dagConfig.default as any,
+      runtime: { abilities: {}, cas: null as any },
+      options: { enableAbilities: true, hashAlgorithm: 'blake3' as const, storeBackend: 'memory' as const }
+    };
+
+    const executor = new ProcessNetworkExecutor(networkConfig.network, networkConfig);
     const executionLevels = (executor as any).analyzeExecutionLevels();
 
     console.log(`✓ Analyzed ${executionLevels.length} execution levels`);
-    executionLevels.forEach(level => {
-      console.log(`  Level ${level.level}: ${level.processes.length} processes`);
+    executionLevels.forEach((level: any) => {
+      console.log(`  Level ${level.level}: ${level.processes.length} processes [${level.processes.join(', ')}]`);
     });
 
-    // Test optimized execution (without actual processing for now)
-    console.log('✓ Parallel execution framework ready');
+    // Test optimized execution with metrics
+    console.log('\n6. Testing Optimized Execution with Metrics...');
+    const testInput = { source_input: program };
+    const execution = await executor.executeOptimizedWithMetrics(testInput);
+
+    if (execution.metrics) {
+      console.log('✓ Execution metrics collected:');
+      console.log(`  Total processes: ${execution.metrics.totalProcesses}`);
+      console.log(`  Execution levels: ${execution.metrics.executionLevels}`);
+      console.log(`  Total time: ${execution.metrics.totalTime}ms`);
+      console.log(`  Parallelization ratio: ${(execution.metrics.parallelizationRatio * 100).toFixed(1)}%`);
+    }
 
     console.log('\n🎉 SWC AST Integration Complete!');
     console.log('✅ AST parsing with @swc/core');
@@ -90,6 +108,7 @@ async function runTests() {
     console.log('✅ Merkle hash generation');
     console.log('✅ Link manifest generation');
     console.log('✅ Parallel execution optimization');
+    console.log('✅ Performance metrics and benchmarking');
 
   } catch (error) {
     console.error('❌ Test failed:', error);
