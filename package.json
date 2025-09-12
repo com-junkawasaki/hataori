@@ -1,0 +1,47 @@
+{
+  "name": "hata",
+  "version": "1.0.0",
+  "description": "HATAORI - TypeScript Merkle Lambda Linker SWC Plugin",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "node dist/test.js",
+    "lint": "eslint src/**/*.ts",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "typescript",
+    "swc",
+    "plugin",
+    "merkle",
+    "lambda",
+    "linker",
+    "content-addressable",
+    "functional",
+    "deterministic"
+  ],
+  "author": "jun784",
+  "license": "MIT",
+  "devDependencies": {
+    "@swc/core": "^1.3.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@swc/core": "^1.3.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jun784/hata.git"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

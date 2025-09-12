@@ -1,0 +1,168 @@
+{
+  "processes": {
+    "source_input": {
+      "type": "input",
+      "description": "TypeScript source code input",
+      "outputs": ["source_parser"]
+    },
+    "cas_output": {
+      "type": "output",
+      "description": "Content Addressed Store output",
+      "inputs": ["cas_store"]
+    },
+    "manifest_output": {
+      "type": "output",
+      "description": "Link manifest output",
+      "inputs": ["linker"]
+    },
+    "source_parser": {
+      "type": "transformer",
+      "description": "Parse TypeScript to AST using SWC",
+      "inputs": ["source_input"],
+      "outputs": ["function_extractor", "dependency_analyzer"]
+    },
+    "function_extractor": {
+      "type": "transformer",
+      "description": "Extract top-level functions and constants from AST",
+      "inputs": ["source_parser"],
+      "outputs": ["ast_normalizer"]
+    },
+    "ast_normalizer": {
+      "type": "transformer",
+      "description": "Normalize AST (remove comments, standardize identifiers)",
+      "inputs": ["function_extractor"],
+      "outputs": ["dependency_analyzer", "hash_generator"]
+    },
+    "dependency_analyzer": {
+      "type": "analyzer",
+      "description": "Analyze function dependencies within AST",
+      "inputs": ["source_parser", "ast_normalizer"],
+      "outputs": ["hash_generator"]
+    },
+    "hash_generator": {
+      "type": "transformer",
+      "description": "Generate Merkle hash for functions with dependencies",
+      "inputs": ["ast_normalizer", "dependency_analyzer"],
+      "outputs": ["cas_store", "name_resolver"]
+    },
+    "cas_store": {
+      "type": "storage",
+      "description": "Store functions in Content Addressed Store",
+      "inputs": ["hash_generator"],
+      "outputs": ["cas_output"]
+    },
+    "name_resolver": {
+      "type": "resolver",
+      "description": "Resolve names to content hashes",
+      "inputs": ["hash_generator"],
+      "outputs": ["linker"]
+    },
+    "linker": {
+      "type": "transformer",
+      "description": "Generate link manifest and resolve references",
+      "inputs": ["name_resolver", "ability_checker"],
+      "outputs": ["manifest_output", "runtime_executor"]
+    },
+    "ability_checker": {
+      "type": "validator",
+      "description": "Validate and inject abilities for side effects",
+      "inputs": ["source_parser"],
+      "outputs": ["linker"]
+    },
+    "runtime_executor": {
+      "type": "executor",
+      "description": "Execute functions with injected abilities",
+      "inputs": ["linker"],
+      "outputs": []
+    }
+  },
+  "channels": {
+    "ast_channel": {
+      "type": "data",
+      "from": "source_parser",
+      "to": ["function_extractor", "dependency_analyzer"],
+      "schema": "swc_ast"
+    },
+    "normalized_ast_channel": {
+      "type": "data",
+      "from": "ast_normalizer",
+      "to": ["dependency_analyzer", "hash_generator"],
+      "schema": "normalized_ast"
+    },
+    "dependency_channel": {
+      "type": "data",
+      "from": "dependency_analyzer",
+      "to": ["hash_generator"],
+      "schema": "dependency_graph"
+    },
+    "hash_channel": {
+      "type": "data",
+      "from": "hash_generator",
+      "to": ["cas_store", "name_resolver"],
+      "schema": "content_hash"
+    },
+    "manifest_channel": {
+      "type": "data",
+      "from": "linker",
+      "to": ["manifest_output"],
+      "schema": "link_manifest"
+    },
+    "ability_channel": {
+      "type": "capability",
+      "from": "ability_checker",
+      "to": ["linker"],
+      "schema": "ability_injection"
+    }
+  },
+  "constraints": {
+    "topological_order": [
+      "source_input",
+      "source_parser",
+      "function_extractor",
+      "ast_normalizer",
+      "dependency_analyzer",
+      "hash_generator",
+      "cas_store",
+      "name_resolver",
+      "ability_checker",
+      "linker",
+      "runtime_executor",
+      "cas_output",
+      "manifest_output"
+    ],
+    "parallel_groups": [
+      ["function_extractor", "dependency_analyzer"],
+      ["cas_store", "name_resolver"]
+    ],
+    "critical_path": [
+      "source_input",
+      "source_parser",
+      "ast_normalizer",
+      "hash_generator",
+      "linker",
+      "manifest_output"
+    ]
+  },
+  "error_handling": {
+    "retry_policy": {
+      "max_attempts": 3,
+      "backoff_strategy": "exponential"
+    },
+    "fallback_processes": {
+      "source_parser": "fallback_parser",
+      "hash_generator": "fallback_hasher"
+    }
+  },
+  "monitoring": {
+    "metrics": [
+      "process_execution_time",
+      "memory_usage",
+      "hash_collision_rate",
+      "dependency_resolution_success"
+    ],
+    "health_checks": {
+      "cas_store": "store_health_check",
+      "linker": "link_integrity_check"
+    }
+  }
+}
