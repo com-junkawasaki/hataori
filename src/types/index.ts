@@ -58,6 +58,40 @@ export interface ContentAddressedStore {
    * @returns データが存在するかどうか
    */
   has(hash: string): Promise<boolean>;
+
+  /**
+   * CASの内容をJsonnet形式でエクスポート
+   * @param options エクスポートオプション
+   * @returns Jsonnet形式の文字列
+   */
+  exportToJsonnet(options?: JsonnetExportOptions): Promise<string>;
+}
+
+export interface JsonnetExportOptions {
+  /**
+   * エクスポートに含めるメタデータ
+   */
+  includeMetadata?: boolean;
+
+  /**
+   * ASTデータを簡略化して出力
+   */
+  compactAST?: boolean;
+
+  /**
+   * コメントを含める
+   */
+  includeComments?: boolean;
+
+  /**
+   * エクスポートのバージョン情報
+   */
+  version?: string;
+
+  /**
+   * 特定の関数のみをエクスポート
+   */
+  filterFunctions?: (func: FunctionDefinition) => boolean;
 }
 
 export interface Ability {

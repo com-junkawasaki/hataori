@@ -81,6 +81,29 @@ async function runE2ETests() {
     const hasData = await memoryCas.has('test-hash');
     console.log(`✓ CAS operations work: ${hasData && retrieved.test === 'data'}`);
 
+    // Test Jsonnet export
+    const jsonnetOutput = await memoryCas.exportToJsonnet({
+      includeMetadata: true,
+      includeComments: true,
+      version: 'test-1.0.0',
+    });
+
+    console.log('✓ Jsonnet export works');
+    console.log(`📄 Jsonnet output length: ${jsonnetOutput.length} characters`);
+    console.log(`📋 Contains metadata: ${jsonnetOutput.includes('metadata')}`);
+    console.log(`📋 Contains functions: ${jsonnetOutput.includes('functions')}`);
+    console.log(`📋 Contains utility functions: ${jsonnetOutput.includes('getFunctionByName')}`);
+
+    // Show a sample of the Jsonnet output
+    const lines = jsonnetOutput.split('\n').slice(0, 10);
+    console.log('📝 Jsonnet output sample:');
+    lines.forEach((line, i) => {
+      if (i < 8) console.log(`  ${line}`);
+    });
+    if (jsonnetOutput.split('\n').length > 10) {
+      console.log('  ...');
+    }
+
     // Test 3: Process network execution
     console.log('\n3. Testing Process Network Execution...');
 

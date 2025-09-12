@@ -5,7 +5,7 @@ interface Plugin {
   visitor: any;
 }
 import { ProcessNetworkExecutor } from './core/ProcessNetwork';
-import { SWCPluginConfig, ProcessNetwork, ContentAddressedStore } from './types';
+import { SWCPluginConfig, ProcessNetwork, ContentAddressedStore, JsonnetExportOptions } from './types';
 import * as dagConfig from '../dag.json';
 
 export interface HataOptions {
@@ -313,6 +313,109 @@ export class MemoryCAS implements ContentAddressedStore {
   async has(hash: string): Promise<boolean> {
     return this.storage.has(hash);
   }
+
+  async exportToJsonnet(options: JsonnetExportOptions = {}): Promise<string> {
+    const {
+      includeMetadata = true,
+      compactAST = true,
+      includeComments = true,
+      version = '1.0.0',
+      filterFunctions,
+    } = options;
+
+    // Jsonnetのヘッダー部分
+    let jsonnet = '';
+
+    if (includeComments) {
+      jsonnet += `// HATAORI CAS Export - Generated at ${new Date().toISOString()}\n`;
+      jsonnet += `// Version: ${version}\n`;
+      jsonnet += `// Total functions: ${this.storage.size}\n\n`;
+    }
+
+    jsonnet += '{\n';
+
+    // メタデータ
+    if (includeMetadata) {
+      jsonnet += '  // Export metadata\n';
+      jsonnet += `  metadata: {\n`;
+      jsonnet += `    version: "${version}",\n`;
+      jsonnet += `    timestamp: "${new Date().toISOString()}",\n`;
+      jsonnet += `    totalFunctions: ${this.storage.size},\n`;
+      jsonnet += `    exportedFunctions: ${Array.from(this.storage.values()).filter((f: any) => f.isExported).length},\n`;
+      jsonnet += `  },\n\n`;
+    }
+
+    // 関数データ
+    jsonnet += '  // Function definitions\n';
+    jsonnet += '  functions: {\n';
+
+    const functions = Array.from(this.storage.entries());
+    const filteredFunctions = filterFunctions
+      ? functions.filter(([hash, func]) => filterFunctions(func))
+      : functions;
+
+    filteredFunctions.forEach(([hash, func], index) => {
+      const isLast = index === filteredFunctions.length - 1;
+
+      if (includeComments) {
+        jsonnet += `    // ${func.name} - ${hash}\n`;
+      }
+
+      jsonnet += `    "${hash}": {\n`;
+      jsonnet += `      name: "${func.name}",\n`;
+      jsonnet += `      hash: "${hash}",\n`;
+
+      // 依存関係
+      if (func.dependencies && func.dependencies.length > 0) {
+        jsonnet += `      dependencies: ${JSON.stringify(func.dependencies)},\n`;
+      } else {
+        jsonnet += `      dependencies: [],\n`;
+      }
+
+      // エクスポートフラグ
+      jsonnet += `      isExported: ${func.isExported || false},\n`;
+
+      // ASTデータ（オプションで簡略化）
+      if (compactAST) {
+        jsonnet += `      ast: "compact",\n`;  // ASTはサイズが大きいので簡略化
+      } else {
+        jsonnet += `      ast: ${JSON.stringify(func.ast, null, 2).split('\n').map(line => '        ' + line).join('\n')},\n`;
+      }
+
+      jsonnet += `    }${isLast ? '' : ','}\n`;
+    });
+
+    jsonnet += '  },\n';
+
+    // ユーティリティ関数
+    if (includeComments) {
+      jsonnet += '\n  // Utility functions\n';
+    }
+
+    jsonnet += '  // Get function by name\n';
+    jsonnet += '  getFunctionByName(name):: {\n';
+    jsonnet += '    [hash]: $.functions[hash]\n';
+    jsonnet += '    for hash in std.objectFields($.functions)\n';
+    jsonnet += '    if $.functions[hash].name == name\n';
+    jsonnet += '  }[std.objectFields($.functions)[0]],\n\n';
+
+    jsonnet += '  // Get exported functions\n';
+    jsonnet += '  getExportedFunctions():: {\n';
+    jsonnet += '    [hash]: $.functions[hash]\n';
+    jsonnet += '    for hash in std.objectFields($.functions)\n';
+    jsonnet += '    if $.functions[hash].isExported\n';
+    jsonnet += '  },\n\n';
+
+    jsonnet += '  // Get dependency graph\n';
+    jsonnet += '  getDependencyGraph():: {\n';
+    jsonnet += '    [$.functions[hash].name]: $.functions[hash].dependencies\n';
+    jsonnet += '    for hash in std.objectFields($.functions)\n';
+    jsonnet += '  },\n';
+
+    jsonnet += '}\n';
+
+    return jsonnet;
+  }
 }
 
 /**
@@ -320,20 +423,33 @@ export class MemoryCAS implements ContentAddressedStore {
  * コンパイル結果のキャッシュや共有に使用可能
  */
 class FileCAS implements ContentAddressedStore {
+  private storage = new Map<string, any>();
+
   // File system based CAS implementation for SWC plugin
   // Can persist across compilation sessions if needed
   async store(hash: string, data: any): Promise<void> {
-    // TODO: Implement file storage
+    // For now, use memory storage - TODO: Implement file persistence
+    this.storage.set(hash, data);
   }
 
   async retrieve(hash: string): Promise<any> {
-    // TODO: Implement file retrieval
-    return null;
+    // For now, use memory storage - TODO: Implement file retrieval
+    return this.storage.get(hash) || null;
   }
 
   async has(hash: string): Promise<boolean> {
-    // TODO: Implement file existence check
-    return false;
+    // For now, use memory storage - TODO: Implement file existence check
+    return this.storage.has(hash);
+  }
+
+  async exportToJsonnet(options?: JsonnetExportOptions): Promise<string> {
+    // FileCAS also supports Jsonnet export (same as MemoryCAS for now)
+    const memoryCas = new MemoryCAS();
+    // Copy data to memory CAS for export
+    for (const [hash, data] of this.storage) {
+      await memoryCas.store(hash, data);
+    }
+    return memoryCas.exportToJsonnet(options);
   }
 }
 
@@ -342,20 +458,37 @@ class FileCAS implements ContentAddressedStore {
  * 分散環境での関数共有と配布に使用
  */
 class IPFSCAS implements ContentAddressedStore {
+  private storage = new Map<string, any>();
+
   // IPFS based CAS implementation for SWC plugin
   // Enables distributed function sharing across compilation environments
   async store(hash: string, data: any): Promise<void> {
-    // TODO: Implement IPFS storage
+    // For now, use memory storage - TODO: Implement IPFS storage
+    this.storage.set(hash, data);
   }
 
   async retrieve(hash: string): Promise<any> {
-    // TODO: Implement IPFS retrieval
-    return null;
+    // For now, use memory storage - TODO: Implement IPFS retrieval
+    return this.storage.get(hash) || null;
   }
 
   async has(hash: string): Promise<boolean> {
-    // TODO: Implement IPFS existence check
-    return false;
+    // For now, use memory storage - TODO: Implement IPFS existence check
+    return this.storage.has(hash);
+  }
+
+  async exportToJsonnet(options?: JsonnetExportOptions): Promise<string> {
+    // IPFSCAS also supports Jsonnet export (same as MemoryCAS for now)
+    const memoryCas = new MemoryCAS();
+    // Copy data to memory CAS for export
+    for (const [hash, data] of this.storage) {
+      await memoryCas.store(hash, data);
+    }
+    return memoryCas.exportToJsonnet({
+      ...options,
+      version: options?.version || '1.0.0-ipfs',
+      includeComments: options?.includeComments ?? true,
+    });
   }
 }
 
