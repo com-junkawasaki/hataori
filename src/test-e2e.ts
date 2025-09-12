@@ -207,6 +207,16 @@ async function runE2ETests() {
       console.log(`🔍 Direct AST check - Import added: ${hasImport}`);
       console.log(`🔍 Direct AST check - HATAORI call added: ${hasHataoriResolveCall}`);
 
+      // Basic success check
+      const transformationSuccessful = hasImport === true;
+      console.log(`🎯 Transformation successful: ${transformationSuccessful}`);
+
+      if (transformationSuccessful) {
+        console.log('✅ AST transformation is working! Runtime import was added.');
+      } else {
+        console.log('⚠️ AST transformation may not be working properly.');
+      }
+
       // More detailed verification
       let callExpressionCount = 0;
       let hataoriResolveCount = 0;
