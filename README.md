@@ -228,6 +228,67 @@ const plugin = hata({
 // - 'ipfs': 分散型ストレージ（IPFS）
 ```
 
+### CAS Jsonnetエクスポート
+
+CASの内容をプログラム可能なJsonnet形式でエクスポートできます：
+
+```typescript
+// CASの内容をJsonnetとして出力
+const jsonnetOutput = await cas.exportToJsonnet({
+  includeMetadata: true,
+  includeComments: true,
+  compactAST: true,
+  version: '1.0.0',
+});
+
+// Jsonnetファイルとして保存
+fs.writeFileSync('cas-export.jsonnet', jsonnetOutput);
+```
+
+#### Jsonnetユーティリティ関数
+
+生成されたJsonnetファイルには以下のユーティリティ関数が含まれます：
+
+```jsonnet
+// 関数名で検索
+local cas = import "cas-export.jsonnet";
+local addFunc = cas.getFunctionByName("add");
+
+// 全関数名を取得
+local allNames = cas.getAllFunctionNames();  // ["add", "multiply", ...]
+
+// エクスポート関数のみ取得
+local exports = cas.getExportedFunctions();
+
+// 依存関係グラフを取得
+local deps = cas.getDependencyGraph();  // { "add": [], "compute": ["add", "multiply"] }
+```
+
+#### エクスポートオプション
+
+```typescript
+await cas.exportToJsonnet({
+  includeMetadata: true,     // バージョン、タイムスタンプを含む
+  includeComments: true,     // コメントを含める
+  compactAST: true,          // ASTを簡略化（サイズ削減）
+  version: '1.0.0',          // バージョン情報
+  filterFunctions: (func) => func.isExported  // 特定の関数のみ
+});
+```
+
+#### 使用例
+
+```bash
+# CASの内容をJsonnetとしてエクスポート
+npm run generate-examples
+
+# 生成されたJsonnetファイルを操作
+jsonnet -e 'local cas = import "examples/cas-compact-export.jsonnet"; cas.getFunctionByName("add")'
+
+# 依存関係グラフを表示
+jsonnet -e 'local cas = import "examples/cas-compact-export.jsonnet"; cas.getDependencyGraph()'
+```
+
 ### ランタイム実行
 
 ```typescript

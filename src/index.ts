@@ -393,11 +393,15 @@ export class MemoryCAS implements ContentAddressedStore {
     }
 
     jsonnet += '  // Get function by name\n';
-    jsonnet += '  getFunctionByName(name):: {\n';
-    jsonnet += '    [hash]: $.functions[hash]\n';
-    jsonnet += '    for hash in std.objectFields($.functions)\n';
-    jsonnet += '    if $.functions[hash].name == name\n';
-    jsonnet += '  }[std.objectFields($.functions)[0]],\n\n';
+    jsonnet += '  getFunctionByName(name)::\n';
+    jsonnet += '    local allHashes = std.objectFields($.functions);\n';
+    jsonnet += '    local matchingHashes = std.filter(\n';
+    jsonnet += '      function(hash) $.functions[hash].name == name,\n';
+    jsonnet += '      allHashes\n';
+    jsonnet += '    );\n';
+    jsonnet += '    if std.length(matchingHashes) > 0\n';
+    jsonnet += '    then $.functions[matchingHashes[0]]\n';
+    jsonnet += '    else null,\n\n';
 
     jsonnet += '  // Get exported functions\n';
     jsonnet += '  getExportedFunctions():: {\n';
@@ -410,6 +414,19 @@ export class MemoryCAS implements ContentAddressedStore {
     jsonnet += '  getDependencyGraph():: {\n';
     jsonnet += '    [$.functions[hash].name]: $.functions[hash].dependencies\n';
     jsonnet += '    for hash in std.objectFields($.functions)\n';
+    jsonnet += '  },\n\n';
+
+    jsonnet += '  // Get all function names\n';
+    jsonnet += '  getAllFunctionNames():: [\n';
+    jsonnet += '    $.functions[hash].name\n';
+    jsonnet += '    for hash in std.objectFields($.functions)\n';
+    jsonnet += '  ],\n\n';
+
+    jsonnet += '  // Get functions with dependencies\n';
+    jsonnet += '  getFunctionsWithDependencies():: {\n';
+    jsonnet += '    [$.functions[hash].name]: $.functions[hash]\n';
+    jsonnet += '    for hash in std.objectFields($.functions)\n';
+    jsonnet += '    if std.length($.functions[hash].dependencies) > 0\n';
     jsonnet += '  },\n';
 
     jsonnet += '}\n';
