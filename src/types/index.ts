@@ -21,6 +21,7 @@ export interface FunctionDefinition {
   dependencies: string[];
   hash?: string;
   abilities?: string[];
+  isExported?: boolean;
 }
 
 export interface LinkManifest {

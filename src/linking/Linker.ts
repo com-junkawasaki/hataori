@@ -149,8 +149,7 @@ export class Linker {
 
   private isExport(func: FunctionDefinition): boolean {
     // Check if function is exported
-    // Simplified check - in real implementation, check AST for export declarations
-    return func.name.startsWith('export_') || func.ast.type === 'ExportDeclaration';
+    return func.isExported === true;
   }
 
   private extractAbilities(func: FunctionDefinition): string[] {

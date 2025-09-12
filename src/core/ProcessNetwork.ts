@@ -2,6 +2,26 @@
 
 import { ProcessNode, DataChannel, ProcessNetwork, SWCPluginConfig } from '../types';
 
+interface ExecutionLevel {
+  level: number;
+  processes: string[];
+  dependencies: Set<string>;
+}
+
+interface ProcessPromise {
+  processId: string;
+  promise: Promise<any>;
+  dependencies: string[];
+}
+
+interface ExecutionMetrics {
+  totalProcesses: number;
+  executionLevels: number;
+  totalTime: number;
+  levelTimes: number[];
+  parallelizationRatio: number;
+}
+
 export class ProcessNetworkExecutor {
   private network: ProcessNetwork;
   private config: SWCPluginConfig;
@@ -149,6 +169,165 @@ export class ProcessNetworkExecutor {
     }
 
     return this.collectOutputs(results);
+  }
+
+  /**
+   * Optimized parallel execution with dynamic scheduling
+   */
+  async executeOptimized(input: any): Promise<any> {
+    const results = new Map<string, any>();
+    const executionLevels = this.analyzeExecutionLevels();
+
+    console.log(`🔄 Executing ${this.network.processes.length} processes in ${executionLevels.length} levels`);
+
+    // Execute level by level
+    for (let i = 0; i < executionLevels.length; i++) {
+      const level = executionLevels[i];
+      console.log(`📊 Level ${level.level}: [${level.processes.join(', ')}]`);
+
+      // Execute processes in this level in parallel
+      const levelPromises = level.processes.map(async (processId) => {
+        const process = this.processInstances.get(processId);
+        if (!process) return;
+
+        // Wait for all dependencies to complete
+        await this.waitForDependencies(processId, results);
+
+        // Gather inputs
+        const inputs = this.gatherInputs(processId, results);
+
+        // Execute process
+        const output = await process.execute(inputs, this.config);
+
+        // Store result and route outputs
+        results.set(processId, output);
+        this.routeOutputs(processId, output);
+
+        return output;
+      });
+
+      // Wait for all processes in this level to complete
+      await Promise.all(levelPromises);
+    }
+
+    return this.collectOutputs(results);
+  }
+
+  /**
+   * Analyze execution levels based on dynamic dependencies
+   */
+  private analyzeExecutionLevels(): ExecutionLevel[] {
+    const levels: ExecutionLevel[] = [];
+    const visited = new Set<string>();
+    const processing = new Set<string>();
+
+    const assignLevel = (processId: string, currentLevel: number = 0): number => {
+      if (visited.has(processId)) {
+        // Find existing level
+        for (const level of levels) {
+          if (level.processes.includes(processId)) {
+            return level.level;
+          }
+        }
+        return 0;
+      }
+
+      if (processing.has(processId)) {
+        throw new Error(`Circular dependency detected involving ${processId}`);
+      }
+
+      processing.add(processId);
+
+      const process = this.network.processes[processId];
+      let maxDependencyLevel = -1;
+
+      // Check all dependencies
+      if (process.inputs) {
+        for (const inputId of process.inputs) {
+          if (this.network.processes[inputId]) {
+            const depLevel = assignLevel(inputId, currentLevel);
+            maxDependencyLevel = Math.max(maxDependencyLevel, depLevel);
+          }
+        }
+      }
+
+      // Check channel dependencies
+      for (const [channelId, channel] of Object.entries(this.network.channels)) {
+        if (channel.to.includes(processId)) {
+          const depLevel = assignLevel(channel.from, currentLevel);
+          maxDependencyLevel = Math.max(maxDependencyLevel, depLevel);
+        }
+      }
+
+      const assignedLevel = maxDependencyLevel + 1;
+
+      // Add to appropriate level
+      let level = levels.find(l => l.level === assignedLevel);
+      if (!level) {
+        level = { level: assignedLevel, processes: [], dependencies: new Set() };
+        levels.push(level);
+      }
+      level.processes.push(processId);
+
+      // Add dependencies for this level
+      if (process.inputs) {
+        process.inputs.forEach(input => level!.dependencies.add(input));
+      }
+
+      visited.add(processId);
+      processing.delete(processId);
+
+      return assignedLevel;
+    };
+
+    // Assign levels to all processes
+    for (const processId of Object.keys(this.network.processes)) {
+      if (!visited.has(processId)) {
+        assignLevel(processId);
+      }
+    }
+
+    // Sort levels by level number
+    levels.sort((a, b) => a.level - b.level);
+
+    return levels;
+  }
+
+  /**
+   * Wait for all dependencies of a process to complete
+   */
+  private async waitForDependencies(processId: string, results: Map<string, any>): Promise<void> {
+    const process = this.network.processes[processId];
+    const dependencies: string[] = [];
+
+    // Direct input dependencies
+    if (process.inputs) {
+      dependencies.push(...process.inputs);
+    }
+
+    // Channel dependencies
+    for (const [channelId, channel] of Object.entries(this.network.channels)) {
+      if (channel.to.includes(processId)) {
+        dependencies.push(channel.from);
+      }
+    }
+
+    // Wait for all dependencies to have results
+    const waitPromises = dependencies.map(depId => {
+      return new Promise<void>((resolve) => {
+        const checkDependency = () => {
+          if (results.has(depId)) {
+            resolve();
+          } else {
+            // Use setTimeout to avoid blocking
+            setTimeout(checkDependency, 1);
+          }
+        };
+        checkDependency();
+      });
+    });
+
+    await Promise.all(waitPromises);
   }
 }
 

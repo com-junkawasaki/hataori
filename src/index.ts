@@ -38,9 +38,17 @@ export function hata(options: HataOptions = {}): Plugin {
   return {
     visitor: {
       Program(program: any) {
-        // For now, return the program unchanged
-        // TODO: Implement async execution in SWC visitor
-        return program;
+        // Execute the process network with optimized parallel execution
+        try {
+          const result = executor.executeOptimized({
+            source_input: program,
+          });
+          // Return the transformed program (for now, return original)
+          return program;
+        } catch (error) {
+          console.error('Process network execution failed:', error);
+          return program;
+        }
       },
 
       // Additional visitors for specific transformations
