@@ -44,13 +44,15 @@ export function hata(options: HataOptions = {}): Plugin {
 
         try {
           // Execute the process network with optimized parallel execution
-          const result = executor.executeOptimized({
+          const executionResult = executor.executeOptimized({
             source_input: program,
           });
 
-          // CASの内容はセッション終了時に破棄される
-          // Return the transformed program (for now, return original)
-          return program;
+          // Transform the AST based on linker results
+          const transformedProgram = transformWithLinker(program, executionResult, config);
+
+          // Return the transformed program
+          return transformedProgram;
         } catch (error) {
           console.error('Process network execution failed:', error);
           return program;
@@ -79,6 +81,172 @@ export function hata(options: HataOptions = {}): Plugin {
       },
     },
   };
+}
+
+/**
+ * Transform AST based on linker results
+ * This replaces function calls with hash-based references that can be resolved at runtime
+ */
+export function transformWithLinker(program: any, executionResult: any, config: SWCPluginConfig): any {
+  console.log('🔄 Transforming AST with linker results...');
+
+  // Check if we have linker results
+  if (!executionResult || !executionResult.linker) {
+    console.log('⚠️  No linker results found, returning original program');
+    return program;
+  }
+
+  const manifest = executionResult.linker;
+  console.log(`📋 Linker manifest: ${Object.keys(manifest.exports || {}).length} exports`);
+
+  // Create a mapping of function names to their content addresses
+  const functionMap = new Map<string, string>();
+
+  // Add exports to the mapping
+  if (manifest.exports) {
+    for (const [name, address] of Object.entries(manifest.exports)) {
+      functionMap.set(name, address as string);
+    }
+  }
+
+  // Add dependencies to the mapping (for internal function calls)
+  if (manifest.dependencies) {
+    for (const [name, address] of Object.entries(manifest.dependencies)) {
+      functionMap.set(name, address as string);
+    }
+  }
+
+  if (functionMap.size === 0) {
+    console.log('⚠️  No functions to transform, returning original program');
+    return program;
+  }
+
+  console.log(`🔧 Transforming ${functionMap.size} function references...`);
+
+  // Transform the AST by replacing function calls
+  const transformedProgram = transformFunctionCalls(program, functionMap, config);
+
+  // Debug: Log transformation results
+  console.log(`🔍 Transformation result: ${transformedProgram.body?.length || 0} statements`);
+  if (transformedProgram.body && transformedProgram.body.length > 0) {
+    console.log(`🔍 First statement: ${transformedProgram.body[0].type}`);
+  }
+
+  return transformedProgram;
+}
+
+/**
+ * Transform function calls in AST to use hash-based resolution
+ */
+function transformFunctionCalls(program: any, functionMap: Map<string, string>, config: SWCPluginConfig): any {
+  // Deep clone the program to avoid mutating the original
+  const transformed = JSON.parse(JSON.stringify(program));
+
+  // Walk through the AST and replace function calls
+  walkAST(transformed, (node: any) => {
+    if (node.type === 'CallExpression' && node.callee) {
+      // Check if this is a direct function call to a mapped function
+      if (node.callee.type === 'Identifier') {
+        const functionName = node.callee.value;
+        const contentAddress = functionMap.get(functionName);
+
+        if (contentAddress) {
+          console.log(`🔄 Transforming call to ${functionName} -> ${contentAddress}`);
+
+          // Replace the function call with a runtime resolution call
+          // Original: funcName(arg1, arg2)
+          // Transformed: HATAORI.resolve('u#hash...')(arg1, arg2)
+          node.callee = {
+            type: 'CallExpression',
+            callee: {
+              type: 'MemberExpression',
+              object: { type: 'Identifier', value: 'HATAORI' },
+              property: { type: 'Identifier', value: 'resolve' }
+            },
+            arguments: [{
+              type: 'StringLiteral',
+              value: contentAddress
+            }]
+          };
+        }
+      }
+      // TODO: Handle member expression calls like obj.method()
+      // TODO: Handle indirect calls through variables
+    }
+  });
+
+  // Add HATAORI runtime import if we made transformations
+  if (hasTransformations(transformed, program)) {
+    addRuntimeImport(transformed);
+  }
+
+  return transformed;
+}
+
+/**
+ * Walk through AST and apply visitor function
+ */
+function walkAST(node: any, visitor: (node: any) => void): void {
+  if (!node || typeof node !== 'object') return;
+
+  visitor(node);
+
+  // Recursively walk all properties
+  if (Array.isArray(node)) {
+    node.forEach(item => walkAST(item, visitor));
+  } else {
+    for (const key in node) {
+      if (node.hasOwnProperty(key) && node[key]) {
+        walkAST(node[key], visitor);
+      }
+    }
+  }
+}
+
+/**
+ * Check if any transformations were made by comparing ASTs
+ */
+function hasTransformations(transformed: any, original: any): boolean {
+  // Simple check: look for HATAORI.resolve calls in transformed AST
+  let hasHataoriCalls = false;
+
+  walkAST(transformed, (node) => {
+    if (node.type === 'CallExpression' &&
+        node.callee?.type === 'MemberExpression' &&
+        node.callee.object?.type === 'Identifier' &&
+        node.callee.object.value === 'HATAORI' &&
+        node.callee.property?.type === 'Identifier' &&
+        node.callee.property.value === 'resolve') {
+      hasHataoriCalls = true;
+    }
+  });
+
+  return hasHataoriCalls;
+}
+
+/**
+ * Add HATAORI runtime import to the program
+ */
+function addRuntimeImport(program: any): void {
+  // Create import declaration for HATAORI runtime
+  const importDecl = {
+    type: 'ImportDeclaration',
+    specifiers: [{
+      type: 'ImportDefaultSpecifier',
+      local: { type: 'Identifier', value: 'HATAORI' }
+    }],
+    source: {
+      type: 'StringLiteral',
+      value: 'hataori-runtime'  // This would be the runtime package
+    }
+  };
+
+  // Add to the beginning of the program body
+  if (program.body && Array.isArray(program.body)) {
+    program.body.unshift(importDecl);
+  }
+
+  console.log('📦 Added HATAORI runtime import');
 }
 
 function initializeRuntimeForSession(config: SWCPluginConfig): void {
