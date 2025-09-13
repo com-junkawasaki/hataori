@@ -31,7 +31,7 @@ export function hata(options: HataOptions = {}): Plugin {
         const config: SWCPluginConfig = {
           network: dagConfig as ProcessNetwork,
           runtime: {
-            abilities: {},
+            capabilities: {},
             cas: null as any, // 各セッションで新規作成
           },
           options: pluginOptions,
