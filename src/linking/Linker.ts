@@ -18,7 +18,7 @@ export class Linker {
     const manifest: LinkManifest = {
       exports: {},
       dependencies: {},
-      abilities: [],
+      capabilities: [],
     };
 
     // Process each function
@@ -46,13 +46,13 @@ export class Linker {
         }
       }
 
-      // Extract abilities
-      const funcAbilities = this.extractAbilities(func);
-      manifest.abilities.push(...funcAbilities);
+      // Extract capabilities
+      const funcCapabilities = this.extractCapabilities(func);
+      manifest.capabilities.push(...funcCapabilities);
     }
 
-    // Remove duplicate abilities
-    manifest.abilities = [...new Set(manifest.abilities)];
+    // Remove duplicate capabilities
+    manifest.capabilities = [...new Set(manifest.capabilities)];
 
     return manifest;
   }
@@ -152,14 +152,14 @@ export class Linker {
     return func.isExported === true;
   }
 
-  private extractAbilities(func: FunctionDefinition): string[] {
-    const abilities: string[] = [];
+  private extractCapabilities(func: FunctionDefinition): string[] {
+    const capabilities: string[] = [];
 
-    // Scan function AST for ability usage patterns
+    // Scan function AST for capability usage patterns
     // Simplified implementation - look for specific patterns
     const code = JSON.stringify(func.ast);
 
-    const abilityPatterns = [
+    const capabilityPatterns = [
       /Clock|clock/g,
       /Random|random/g,
       /Http|http/g,
@@ -167,16 +167,16 @@ export class Linker {
       /Console|console/g,
     ];
 
-    for (const pattern of abilityPatterns) {
+    for (const pattern of capabilityPatterns) {
       if (pattern.test(code)) {
         const match = pattern.exec(code);
         if (match) {
-          abilities.push(match[0].toLowerCase());
+          capabilities.push(match[0].toLowerCase());
         }
       }
     }
 
-    return [...new Set(abilities)]; // Remove duplicates
+    return [...new Set(capabilities)]; // Remove duplicates
   }
 
   /**
@@ -225,16 +225,16 @@ export class ManifestUtils {
     const merged: LinkManifest = {
       exports: {},
       dependencies: {},
-      abilities: [],
+      capabilities: [],
     };
 
     for (const manifest of manifests) {
       Object.assign(merged.exports, manifest.exports);
       Object.assign(merged.dependencies, manifest.dependencies);
-      merged.abilities.push(...manifest.abilities);
+      merged.capabilities.push(...manifest.capabilities);
     }
 
-    merged.abilities = [...new Set(merged.abilities)];
+    merged.capabilities = [...new Set(merged.capabilities)];
     return merged;
   }
 
@@ -246,7 +246,7 @@ export class ManifestUtils {
       // Check required fields
       if (!manifest.exports || typeof manifest.exports !== 'object') return false;
       if (!manifest.dependencies || typeof manifest.dependencies !== 'object') return false;
-      if (!Array.isArray(manifest.abilities)) return false;
+      if (!Array.isArray(manifest.capabilities)) return false;
 
       // Validate content addresses
       for (const address of Object.values(manifest.exports)) {

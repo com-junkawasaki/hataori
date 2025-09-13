@@ -60,12 +60,12 @@
     "linker": {
       "type": "transformer",
       "description": "Generate link manifest and resolve references",
-      "inputs": ["name_resolver", "ability_checker"],
+      "inputs": ["name_resolver", "capability_checker"],
       "outputs": ["manifest_output", "runtime_executor"]
     },
-    "ability_checker": {
+    "capability_checker": {
       "type": "validator",
-      "description": "Validate and inject abilities for side effects",
+      "description": "Validate and inject capabilities for side effects",
       "inputs": ["source_parser"],
       "outputs": ["linker"]
     },
@@ -107,11 +107,11 @@
       "to": ["manifest_output"],
       "schema": "link_manifest"
     },
-    "ability_channel": {
+    "capability_channel": {
       "type": "capability",
-      "from": "ability_checker",
+      "from": "capability_checker",
       "to": ["linker"],
-      "schema": "ability_injection"
+      "schema": "capability_injection"
     }
   },
   "constraints": {
@@ -124,7 +124,7 @@
       "hash_generator",
       "cas_store",
       "name_resolver",
-      "ability_checker",
+      "capability_checker",
       "linker",
       "runtime_executor",
       "cas_output",

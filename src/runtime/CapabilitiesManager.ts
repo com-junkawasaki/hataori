@@ -1,44 +1,44 @@
-// HATAORI - Abilities Management
+// HATAORI - Capabilities Management
 
-import { Ability } from '../types';
+import { Capability } from '../types';
 
-export class AbilitiesManager {
-  private abilities: Map<string, Ability> = new Map();
+export class CapabilitiesManager {
+  private capabilities: Map<string, Capability> = new Map();
 
   constructor() {
-    this.initializeBuiltInAbilities();
+    this.initializeBuiltInCapabilities();
   }
 
   /**
-   * Register a new ability
+   * Register a new capability
    */
-  registerAbility(ability: Ability): void {
-    this.abilities.set(ability.name, ability);
+  registerCapability(capability: Capability): void {
+    this.capabilities.set(capability.name, capability);
   }
 
   /**
-   * Get ability by name
+   * Get capability by name
    */
-  getAbility(name: string): Ability | undefined {
-    return this.abilities.get(name);
+  getCapability(name: string): Capability | undefined {
+    return this.capabilities.get(name);
   }
 
   /**
-   * Check if ability is available
+   * Check if capability is available
    */
-  hasAbility(name: string): boolean {
-    return this.abilities.has(name);
+  hasCapability(name: string): boolean {
+    return this.capabilities.has(name);
   }
 
   /**
-   * Validate that all required abilities are available
+   * Validate that all required capabilities are available
    */
-  validateRequirements(requiredAbilities: string[]): { valid: boolean; missing: string[] } {
+  validateRequirements(requiredCapabilities: string[]): { valid: boolean; missing: string[] } {
     const missing: string[] = [];
 
-    for (const ability of requiredAbilities) {
-      if (!this.hasAbility(ability)) {
-        missing.push(ability);
+    for (const capability of requiredCapabilities) {
+      if (!this.hasCapability(capability)) {
+        missing.push(capability);
       }
     }
 
@@ -49,15 +49,15 @@ export class AbilitiesManager {
   }
 
   /**
-   * Create ability injection object for function execution
+   * Create capability injection object for function execution
    */
-  createInjectionObject(requiredAbilities: string[]): Record<string, any> {
+  createInjectionObject(requiredCapabilities: string[]): Record<string, any> {
     const injection: Record<string, any> = {};
 
-    for (const abilityName of requiredAbilities) {
-      const ability = this.getAbility(abilityName);
-      if (ability) {
-        injection[abilityName] = ability.interface;
+    for (const capabilityName of requiredCapabilities) {
+      const capability = this.getCapability(capabilityName);
+      if (capability) {
+        injection[capabilityName] = capability.interface;
       }
     }
 
@@ -65,11 +65,11 @@ export class AbilitiesManager {
   }
 
   /**
-   * Initialize built-in abilities
+   * Initialize built-in capabilities
    */
-  private initializeBuiltInAbilities(): void {
-    // Clock ability - deterministic time access
-    this.registerAbility({
+  private initializeBuiltInCapabilities(): void {
+    // Clock capability - deterministic time access
+    this.registerCapability({
       name: 'clock',
       interface: {
         now: (): number => Date.now(),
@@ -77,8 +77,8 @@ export class AbilitiesManager {
       },
     });
 
-    // Random ability - controlled randomness
-    this.registerAbility({
+    // Random capability - controlled randomness
+    this.registerCapability({
       name: 'random',
       interface: {
         generate: (): number => Math.random(),
@@ -89,8 +89,8 @@ export class AbilitiesManager {
       },
     });
 
-    // HTTP ability - network access
-    this.registerAbility({
+    // HTTP capability - network access
+    this.registerCapability({
       name: 'http',
       interface: {
         get: async (url: string): Promise<string> => {
@@ -108,8 +108,8 @@ export class AbilitiesManager {
       },
     });
 
-    // Console ability - logging
-    this.registerAbility({
+    // Console capability - logging
+    this.registerCapability({
       name: 'console',
       interface: {
         log: (...args: any[]): void => console.log(...args),
@@ -118,8 +118,8 @@ export class AbilitiesManager {
       },
     });
 
-    // File system ability - file operations
-    this.registerAbility({
+    // File system capability - file operations
+    this.registerCapability({
       name: 'fs',
       interface: {
         readFile: async (path: string): Promise<string> => {
@@ -155,13 +155,13 @@ export class AbilitiesManager {
   }
 
   /**
-   * Create mock abilities for testing
+   * Create mock capabilities for testing
    */
-  createMockAbilities(): AbilitiesManager {
-    const mockManager = new AbilitiesManager();
+  createMockCapabilities(): CapabilitiesManager {
+    const mockManager = new CapabilitiesManager();
 
     // Override with mock implementations
-    mockManager.registerAbility({
+    mockManager.registerCapability({
       name: 'clock',
       interface: {
         now: (): number => 1640995200000, // Fixed timestamp for testing
@@ -169,7 +169,7 @@ export class AbilitiesManager {
       },
     });
 
-    mockManager.registerAbility({
+    mockManager.registerCapability({
       name: 'random',
       interface: {
         generate: (): number => 0.5, // Fixed random value for testing
@@ -177,7 +177,7 @@ export class AbilitiesManager {
       },
     });
 
-    mockManager.registerAbility({
+    mockManager.registerCapability({
       name: 'http',
       interface: {
         get: async (): Promise<string> => '{"test": "mock"}',
@@ -185,7 +185,7 @@ export class AbilitiesManager {
       },
     });
 
-    mockManager.registerAbility({
+    mockManager.registerCapability({
       name: 'console',
       interface: {
         log: (...args: any[]): void => {}, // Silent for testing
@@ -194,7 +194,7 @@ export class AbilitiesManager {
       },
     });
 
-    mockManager.registerAbility({
+    mockManager.registerCapability({
       name: 'fs',
       interface: {
         readFile: async (): Promise<string> => 'mock content',
@@ -207,8 +207,8 @@ export class AbilitiesManager {
   }
 }
 
-// Ability validation utilities
-export class AbilityValidator {
+// Capability validation utilities
+export class CapabilityValidator {
   /**
    * Scan code for forbidden operations (eval, global access, etc.)
    */
@@ -242,13 +242,13 @@ export class AbilityValidator {
   }
 
   /**
-   * Extract ability requirements from code
+   * Extract capability requirements from code
    */
-  static extractAbilityRequirements(code: string): string[] {
-    const abilities: string[] = [];
+  static extractCapabilityRequirements(code: string): string[] {
+    const capabilities: string[] = [];
 
-    // Look for ability injection patterns
-    const abilityPatterns = [
+    // Look for capability injection patterns
+    const capabilityPatterns = [
       /\bclock\b/g,
       /\brandom\b/g,
       /\bhttp\b/g,
@@ -256,15 +256,15 @@ export class AbilityValidator {
       /\bconsole\b/g,
     ];
 
-    for (const pattern of abilityPatterns) {
+    for (const pattern of capabilityPatterns) {
       if (pattern.test(code)) {
         const match = code.match(pattern);
         if (match) {
-          abilities.push(match[0]);
+          capabilities.push(match[0]);
         }
       }
     }
 
-    return [...new Set(abilities)]; // Remove duplicates
+    return [...new Set(capabilities)]; // Remove duplicates
   }
 }

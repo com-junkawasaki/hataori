@@ -2,19 +2,19 @@
 
 import { FunctionDefinition, ContentAddressedStore, RuntimeContext } from '../types';
 import { Linker } from '../linking/Linker';
-import { AbilitiesManager, AbilityValidator } from './AbilitiesManager';
+import { CapabilitiesManager, CapabilityValidator } from './CapabilitiesManager';
 import { HashUtils } from '../hashing/HashGenerator';
 
 export class RuntimeExecutor {
   private cas: ContentAddressedStore;
   private linker: Linker;
-  private abilitiesManager: AbilitiesManager;
+  private capabilitiesManager: CapabilitiesManager;
   private executionCache: Map<string, any> = new Map();
 
   constructor(context: RuntimeContext) {
     this.cas = context.cas;
     this.linker = new Linker(this.cas);
-    this.abilitiesManager = new AbilitiesManager();
+    this.capabilitiesManager = new CapabilitiesManager();
   }
 
   /**
@@ -72,8 +72,8 @@ export class RuntimeExecutor {
     dependencyResults: Map<string, any>,
     args: any[] = []
   ): Promise<any> {
-    // Create ability injection object
-    const abilities = this.abilitiesManager.createInjectionObject(func.abilities || []);
+    // Create capability injection object
+    const capabilities = this.capabilitiesManager.createInjectionObject(func.capabilities || []);
 
     // Create dependency injection object
     const dependencies: Record<string, any> = {};
@@ -85,7 +85,7 @@ export class RuntimeExecutor {
 
     // Combine injections
     const injection = {
-      ...abilities,
+      ...capabilities,
       ...dependencies,
     };
 
@@ -201,17 +201,17 @@ export class RuntimeExecutor {
   private validateFunctionExecution(func: FunctionDefinition): { valid: boolean; errors: string[] } {
     const errors: string[] = [];
 
-    // Check ability requirements
-    if (func.abilities && func.abilities.length > 0) {
-      const abilityValidation = this.abilitiesManager.validateRequirements(func.abilities);
-      if (!abilityValidation.valid) {
-        errors.push(`Missing abilities: ${abilityValidation.missing.join(', ')}`);
+    // Check capability requirements
+    if (func.capabilities && func.capabilities.length > 0) {
+      const capabilityValidation = this.capabilitiesManager.validateRequirements(func.capabilities);
+      if (!capabilityValidation.valid) {
+        errors.push(`Missing capabilities: ${capabilityValidation.missing.join(', ')}`);
       }
     }
 
     // Check code safety
     const code = this.astToCode(func.ast);
-    const safetyValidation = AbilityValidator.validateCodeSafety(code);
+    const safetyValidation = CapabilityValidator.validateCodeSafety(code);
     if (!safetyValidation.safe) {
       errors.push(...safetyValidation.violations);
     }
@@ -231,7 +231,7 @@ export class RuntimeExecutor {
     const code = this.astToCode(func.ast);
     const hasSideEffects = /\b(console|Date|Math\.random|fetch|require)\b/.test(code);
 
-    return !hasSideEffects && (!func.abilities || func.abilities.length === 0);
+    return !hasSideEffects && (!func.capabilities || func.capabilities.length === 0);
   }
 
   /**
@@ -257,12 +257,12 @@ export class RuntimeExecutor {
   createTestContext(): RuntimeExecutor {
     const testContext: RuntimeContext = {
       cas: this.cas,
-      abilities: {},
+      capabilities: {},
     };
 
     const testExecutor = new RuntimeExecutor(testContext);
-    // Replace abilities manager with mocks
-    (testExecutor as any).abilitiesManager = new AbilitiesManager().createMockAbilities();
+    // Replace capabilities manager with mocks
+    (testExecutor as any).capabilitiesManager = new CapabilitiesManager().createMockCapabilities();
 
     return testExecutor;
   }

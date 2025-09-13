@@ -110,8 +110,8 @@ async function runE2ETests() {
     const dagConfig = await import('../dag.json');
     const networkConfig = {
       network: dagConfig.default as any,
-      runtime: { abilities: {}, cas: new MemoryCAS() },
-      options: { enableAbilities: false, hashAlgorithm: 'blake3' as const, storeBackend: 'memory' as const }
+      runtime: { capabilities: {}, cas: new MemoryCAS() },
+      options: { enableCapabilities: false, hashAlgorithm: 'blake3' as const, storeBackend: 'memory' as const }
     };
 
     const executor = new ProcessNetworkExecutor(networkConfig.network, networkConfig);

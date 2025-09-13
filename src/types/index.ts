@@ -20,14 +20,14 @@ export interface FunctionDefinition {
   ast: any; // SWC AST node
   dependencies: string[];
   hash?: string;
-  abilities?: string[];
+  capabilities?: string[];
   isExported?: boolean;
 }
 
 export interface LinkManifest {
   exports: Record<string, string>; // name -> hash
   dependencies: Record<string, string>; // name -> hash
-  abilities: string[];
+  capabilities: string[];
 }
 
 /**
@@ -94,13 +94,13 @@ export interface JsonnetExportOptions {
   filterFunctions?: (func: FunctionDefinition) => boolean;
 }
 
-export interface Ability {
+export interface Capability {
   name: string;
   interface: Record<string, Function>;
 }
 
 export interface RuntimeContext {
-  abilities: Record<string, Ability>;
+  capabilities: Record<string, Capability>;
   cas: ContentAddressedStore;
 }
 
@@ -118,7 +118,7 @@ export interface SWCPluginConfig {
   network: ProcessNetwork;
   runtime: RuntimeContext;
   options: {
-    enableAbilities: boolean;
+    enableCapabilities: boolean;
     hashAlgorithm: 'blake3' | 'sha256';
     storeBackend: 'memory' | 'file' | 'ipfs';
   };

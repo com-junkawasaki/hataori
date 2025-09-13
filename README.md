@@ -9,7 +9,7 @@ HATAORI is a SWC plugin that implements a content-addressed function management 
 ## Features
 
 - 🚀 **Content Addressing**: Manage functions by hash IDs (Unison-style approach)
-- 🛡️ **Ability-Based Side Effect Control**: Pure functional programming with explicit abilities
+- 🛡️ **Capability-Based Side Effect Control**: Pure functional programming with explicit capabilities
 - 🔗 **Merkle Linking**: Deterministic hash generation including dependencies
 - ⚡ **SWC Integration**: High-performance TypeScript transformation
 - 🌐 **Distributed Execution**: Hash-based function distribution and execution
@@ -32,7 +32,7 @@ Create a `.swcrc` file:
     "experimental": {
       "plugins": [
         ["hata", {
-          "enableAbilities": true,
+          "enableCapabilities": true,
           "hashAlgorithm": "blake3",
           "storeBackend": "memory"
         }]
@@ -48,10 +48,10 @@ Create a `.swcrc` file:
 // Pure function - automatically content-addressed
 export const add = (a: number, b: number): number => a + b;
 
-// Function using abilities
-type Abilities = { clock: { now(): number } };
+// Function using capabilities
+type Capabilities = { clock: { now(): number } };
 
-export const getTimestamp = (A: Abilities) => () =>
+export const getTimestamp = (A: Capabilities) => () =>
   A.clock.now();
 ```
 
@@ -128,15 +128,15 @@ Program(program) {
 - **cas_store**: Store in CAS (operates within plugin)
 - **name_resolver**: Resolve names to hashes
 - **linker**: Generate manifest and link
-- **ability_checker**: Validate side effect control
+- **capability_checker**: Validate side effect control
 - **runtime_executor**: Function execution runtime
 
-## Abilities System
+## Capabilities System
 
-HATAORI controls side effects through explicit "abilities":
+HATAORI controls side effects through explicit "capabilities":
 
 ```typescript
-// Predefined abilities
+// Predefined capabilities
 interface Clock { now(): number; sleep(ms: number): Promise<void> }
 interface Random { generate(): number; seed(s: number): void }
 interface Http { get(url: string): Promise<string> }
@@ -218,7 +218,7 @@ import { hata } from 'hataori';
 
 // Use as SWC plugin
 const plugin = hata({
-  enableAbilities: true,
+  enableCapabilities: true,
   hashAlgorithm: 'blake3',
   storeBackend: 'memory'  // 'memory' | 'file' | 'ipfs'
 });
@@ -311,7 +311,7 @@ const testExecutor = executor.createTestContext();
 - [x] AST processing and function extraction
 - [x] Merkle hash generation
 - [x] Linking and manifest generation
-- [x] Abilities system
+- [x] Capabilities system
 - [x] Runtime execution engine
 - [ ] IPFS backend integration
 - [ ] VS Code extension
@@ -363,4 +363,4 @@ Program(program) {
 }
 ```
 
-**HATAORI** - Functions by hash, purity by abilities, distribution by network.
+**HATAORI** - Functions by hash, purity by capabilities, distribution by network.

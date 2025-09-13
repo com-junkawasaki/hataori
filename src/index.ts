@@ -9,13 +9,13 @@ import { SWCPluginConfig, ProcessNetwork, ContentAddressedStore, JsonnetExportOp
 import * as dagConfig from '../dag.json';
 
 export interface HataOptions {
-  enableAbilities?: boolean;
+  enableCapabilities?: boolean;
   hashAlgorithm?: 'blake3' | 'sha256';
   storeBackend?: 'memory' | 'file' | 'ipfs';
 }
 
 const defaultOptions: Required<HataOptions> = {
-  enableAbilities: true,
+  enableCapabilities: true,
   hashAlgorithm: 'blake3',
   storeBackend: 'memory',
 };
@@ -267,9 +267,9 @@ function initializeRuntimeForSession(config: SWCPluginConfig): void {
       break;
   }
 
-  // Initialize built-in abilities for this session
-  if (config.options.enableAbilities) {
-    config.runtime.abilities = {
+  // Initialize built-in capabilities for this session
+  if (config.options.enableCapabilities) {
+    config.runtime.capabilities = {
       clock: {
         name: 'clock',
         interface: {

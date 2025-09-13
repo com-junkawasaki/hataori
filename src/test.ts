@@ -66,7 +66,7 @@ async function runTests() {
     console.log('✓ Generated manifest:');
     console.log(`  Exports: ${Object.keys(manifest.exports).length}`);
     console.log(`  Dependencies: ${Object.keys(manifest.dependencies).length}`);
-    console.log(`  Abilities: ${manifest.abilities.join(', ')}\n`);
+    console.log(`  Capabilities: ${manifest.capabilities.join(', ')}\n`);
 
     // Test 5: Parallel execution optimization
     console.log('5. Testing Parallel Execution Optimization...');
@@ -75,8 +75,8 @@ async function runTests() {
     const dagConfig = await import('../dag.json');
     const networkConfig = {
       network: dagConfig.default as any,
-      runtime: { abilities: {}, cas: null as any },
-      options: { enableAbilities: true, hashAlgorithm: 'blake3' as const, storeBackend: 'memory' as const }
+      runtime: { capabilities: {}, cas: null as any },
+      options: { enableCapabilities: true, hashAlgorithm: 'blake3' as const, storeBackend: 'memory' as const }
     };
 
     const executor = new ProcessNetworkExecutor(networkConfig.network, networkConfig);

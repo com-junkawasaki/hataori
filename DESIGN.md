@@ -1,12 +1,12 @@
 # HATAORI - Typescript Merkle Lambda Linker (+runtime)
 # swc_plugin
 
-可能です。**「Unison 的」= 内容アドレス化（関数をハッシュIDで管理）＋ 副作用を能力(ability)で制御 ＋ 分散実行を前提**という要件を、JS/TS/Deno 圏で再現するアーキテクチャをまとめます。
+可能です。**「Unison 的」= 内容アドレス化（関数をハッシュIDで管理）＋ 副作用を能力(capability)で制御 ＋ 分散実行を前提**という要件を、JS/TS/Deno 圏で再現するアーキテクチャをまとめます。
 
 # ざっくり結論
 
 * **実現可**：TypeScript をベースに、AST 正規化→関数単位の内容ハッシュ→コードベースDB→名前解決を「名前→ハッシュ」へ置換する**リンカ**＋**ランタイム**を作ればよい。
-* **制約付きサブセット**（グローバル可変や `eval` 禁止、時刻/乱数は能力経由）を採用し、**能力(abilities)** を「ケイパビリティ・オブジェクト + パーミッション」でモデル化すれば、Unison の純度に近づける。
+* **制約付きサブセット**（グローバル可変や `eval` 禁止、時刻/乱数は能力経由）を採用し、**能力(capabilities)** を「ケイパビリティ・オブジェクト + パーミッション」でモデル化すれば、Unison の純度に近づける。
 * **配布・実行**は Deno/Node/Workers で「ハッシュ閉包」を動的取得して実行できる。
 
 ---
@@ -32,17 +32,17 @@
   ```
 * 実行時は「エクスポートのハッシュ」を入口に**閉包**をたぐり、未取得のハッシュはCASからフェッチ。
 
-## 3)  abilities（副作用の制御）
+## 3)  capabilities（副作用の制御）
 
 * Unison の `Ability` 相当を **ケイパビリティ・オブジェクト**で表現（Deno 権限モデルに親和的）。
 * 例：`Clock`, `Random`, `Http`, `Fs` などを**明示注入**し、純粋コードからは直接触れない。
 
 ```ts
-// Ability 定義
+// Capability 定義
 export interface Clock { now(): Promise<number> }
 export interface Http  { get(u: string): Promise<string> }
 
-// Ability を要求する関数（純粋核は引数だけを見る）
+// Capability を要求する関数（純粋核は引数だけを見る）
 export const main /* u#?? */ = (A: { clock: Clock, http: Http }) =>
   A.http.get("https://example.com").then(_ => A.clock.now());
 ```
@@ -53,7 +53,7 @@ export const main /* u#?? */ = (A: { clock: Clock, http: Http }) =>
 
 * Deno/Node/Workers で動く小さな VM：
 
-  * `run(hash, abilities)` → 必要な依存のハッシュを CAS から取り寄せ、関数を評価。
+  * `run(hash, capabilities)` → 必要な依存のハッシュを CAS から取り寄せ、関数を評価。
   * ワーカー間やリモートに**ハッシュで関数を送達**可能（依存はハッシュで再取得）。
 
 ---
@@ -61,7 +61,7 @@ export const main /* u#?? */ = (A: { clock: Clock, http: Http }) =>
 # JS/TS に合わせた現実的なガード
 
 * **禁止/制限**：`eval`, `new Function`, グローバル汚染、プロトタイプ書換え、非決定 API（`Date.now`, `Math.random`）直呼び。
-* **代替**：上記は**ability 経由**に置換。ESLint ルール＋TS トランスフォーマで強制。
+* **代替**：上記は**capability 経由**に置換。ESLint ルール＋TS トランスフォーマで強制。
 * **決定性**：浮動小数や並行性は注意（同一 Node/deno でも違い得る）。必要なら bigint/decimal、順序制御を導入。
 
 ---
@@ -88,10 +88,10 @@ export const main /* u#?? */ = (A: { clock: Clock, http: Http }) =>
 // @pure: ランタイムが検証（禁止APIがないか）
 export const add /* u#e1.. */ = (a: number, b: number) => a + b;
 
-// 明示的に ability を要求
-type Abilities = { clock: Clock, http: Http };
+// 明示的に capability を要求
+type Capabilities = { clock: Clock, http: Http };
 
-export const program /* u#7b.. */ = (A: Abilities) => async () => {
+export const program /* u#7b.. */ = (A: Capabilities) => async () => {
   const t = await A.clock.now();
   const txt = await A.http.get("https://example.com");
   return { t, len: txt.length };
@@ -107,14 +107,14 @@ await run("u#7b..", { clock: sysClock(), http: denoHttp() });
 
 * **動的特性**（プロトタイプ改変、`with`、`delete` 等）：**禁止**または**サンドボックスで隔離**。
 * **ツリーシェイク**とハッシュ整合：**関数粒度**でメルクル化することで解決（バンドラ任せにしない）。
-* **型安全**：TS を前提にし、abilities は**明示型**。可能なら **型レベルで副作用種別**をエンコード（簡易 effect typing）。
+* **型安全**：TS を前提にし、capabilities は**明示型**。可能なら **型レベルで副作用種別**をエンコード（簡易 effect typing）。
 
 ---
 
 # ロードマップ
 
 1. **MVP**：TS→AST 正規化→ハッシュ化→CAS（ローカル）→リンカ→REPL/watch。
-2. **Abilities 層**：Deno 権限モデル連携、モック容易化、ESLint/TS 変換で違反検知。
+2. **Capabilities 層**：Deno 権限モデル連携、モック容易化、ESLint/TS 変換で違反検知。
 3. **分散**：IPFS/IPLD バックエンド、Workers 実行、ハッシュ閉包のストリーミング。
 4. **本格 DX**：VS Code 拡張（シンボル→ハッシュ解決、ジャンプ、リネーム安全化）、テストスナップショット by ハッシュ。
 
@@ -124,7 +124,7 @@ await run("u#7b..", { clock: sysClock(), http: denoHttp() });
 
 * 内容アドレス化：Bazel/Nix の**メルクル化**思想は流用可。
 * ケイパビリティ：Deno の Permissions、Agoric/SES の**capability security**は設計の参考。
-* エフェクト：TS 界隈の effect ライブラリ（algebraic effects 風）を**abilities の表現**に使える。
+* エフェクト：TS 界隈の effect ライブラリ（algebraic effects 風）を**capabilities の表現**に使える。
 
 ---
 
