@@ -11,9 +11,6 @@ yarn-error.log*
 .env.test.local
 .env.production.local
 
-# npm
-.npmrc
-
 # Build outputs
 dist/
 build/
