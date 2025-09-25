@@ -1,5 +1,5 @@
 {
-  "name": "@jun784/hataori",
+  "name": "hataori",
   "version": "1.2.0",
   "description": "HATAORI - TypeScript Merkle Lambda Linker SWC Plugin",
   "main": "dist/index.js",
