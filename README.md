@@ -2,7 +2,7 @@
 
 [![npm version](https://badge.fury.io/js/hataori.svg)](https://badge.fury.io/js/hataori)
 [![GitHub](https://img.shields.io/github/stars/jun784/hataori)](https://github.com/jun784/hataori)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 HATAORI is a SWC plugin that implements a content-addressed function management system similar to [Unison](https://www.unison-lang.org/) in the TypeScript/JavaScript ecosystem.
 
@@ -31,7 +31,7 @@ Create a `.swcrc` file:
   "jsc": {
     "experimental": {
       "plugins": [
-        ["hata", {
+        ["hataori", {
           "enableCapabilities": true,
           "hashAlgorithm": "blake3",
           "storeBackend": "memory"
@@ -161,7 +161,7 @@ CAS **operates within the SWC plugin runtime** and provides independent storage 
   "jsc": {
     "experimental": {
       "plugins": [
-        ["hata", {
+        ["hataori", {
           "storeBackend": "memory"  // Create new CAS per file
         }]
       ]
@@ -328,7 +328,7 @@ const testExecutor = executor.createTestContext();
 
 ## License
 
-Distributed under the MIT License. See `LICENSE` for more information.
+Distributed under the Apache License, Version 2.0. See `LICENSE` for more information.
 
 ## Related Projects
 
