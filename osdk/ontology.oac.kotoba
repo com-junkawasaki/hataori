@@ -1,0 +1,136 @@
+; Pure Kotoba S-form Companion Ontology for com-junkawasaki/hataori
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology com.junkawasaki.hataoricasontology.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "com-junkawasaki/hataori")
+  (:iri-base "https://itonami.cloud/ns/hataori-cas-ontology#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :hataori-cas-ontology/HashFunction
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hataori-cas-ontology/entityId)
+    (:required [:hataori-cas-ontology/entityId :hataori-cas-ontology/contentHash :hataori-cas-ontology/functionName :hataori-cas-ontology/sourceModule :hataori-cas-ontology/isPure :hataori-cas-ontology/registeredAt])
+    (:invariant "contentHash must be a valid 64-character hex string and uniquely identify the function's content.")
+    (:meaning "Core entity representing a function identified by its deterministic Merkle hash."))
+
+  (class :hataori-cas-ontology/CapabilityGrant
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hataori-cas-ontology/entityId)
+    (:required [:hataori-cas-ontology/entityId :hataori-cas-ontology/capabilityType :hataori-cas-ontology/grantedToHash :hataori-cas-ontology/isRevoked :hataori-cas-ontology/grantedAt])
+    (:invariant "A function cannot perform a side effect unless a CapabilityGrant with matching capabilityType exists and is not revoked.")
+    (:meaning "Enforces that side effects are only permitted through explicitly granted capabilities."))
+
+  (class :hataori-cas-ontology/MerkleLink
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hataori-cas-ontology/entityId)
+    (:required [:hataori-cas-ontology/entityId :hataori-cas-ontology/sourceHash :hataori-cas-ontology/targetHash :hataori-cas-ontology/linkDepth :hataori-cas-ontology/isDeterministic])
+    (:invariant "All MerkleLinks must form a directed acyclic graph with no cycles, ensuring deterministic resolution.")
+    (:meaning "Maintains the deterministic dependency structure linking functions via Merkle hashes."))
+
+  (class :hataori-cas-ontology/ProcessNetwork
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hataori-cas-ontology/entityId)
+    (:required [:hataori-cas-ontology/entityId :hataori-cas-ontology/networkName :hataori-cas-ontology/totalFunctions :hataori-cas-ontology/rootHash])
+    (:invariant "RuntimeExecution.status must be 'completed' only if all required CapabilityGrants are active and unrevoked.")
+    (:meaning "Guarantees that function execution occurs within a controlled runtime environment."))
+
+  (class :hataori-cas-ontology/RuntimeExecution
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hataori-cas-ontology/entityId)
+    (:required [:hataori-cas-ontology/entityId :hataori-cas-ontology/executedHash :hataori-cas-ontology/status :hataori-cas-ontology/durationMs :hataori-cas-ontology/startedAt])
+    (:invariant "manifestHash must match the recomputed hash of all included functions' contentHashes in deterministic order.")
+    (:meaning "Ensures that CAS exports are reproducible and tamper-evident."))
+
+  (class :hataori-cas-ontology/CasExport
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :hataori-cas-ontology/entityId)
+    (:required [:hataori-cas-ontology/entityId :hataori-cas-ontology/exportFormat :hataori-cas-ontology/functionCount :hataori-cas-ontology/manifestHash :hataori-cas-ontology/exportedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An exported snapshot of a content-addressed store, used for distribution and reproducibility."))
+
+  (relation :hataori-cas-ontology/functionHasCapability
+    (:from :hataori-cas-ontology/HashFunction)
+    (:to :hataori-cas-ontology/CapabilityGrant)
+    (:foreign-key :hataori-cas-ontology/entityId))
+
+  (relation :hataori-cas-ontology/functionLinksToFunction
+    (:from :hataori-cas-ontology/HashFunction)
+    (:to :hataori-cas-ontology/MerkleLink)
+    (:foreign-key :hataori-cas-ontology/entityId))
+
+  (relation :hataori-cas-ontology/processNetworkContainsFunction
+    (:from :hataori-cas-ontology/ProcessNetwork)
+    (:to :hataori-cas-ontology/HashFunction)
+    (:foreign-key :hataori-cas-ontology/entityId))
+
+  (relation :hataori-cas-ontology/functionExecutedIn
+    (:from :hataori-cas-ontology/HashFunction)
+    (:to :hataori-cas-ontology/RuntimeExecution)
+    (:foreign-key :hataori-cas-ontology/entityId))
+
+  (relation :hataori-cas-ontology/casExportIncludesFunction
+    (:from :hataori-cas-ontology/CasExport)
+    (:to :hataori-cas-ontology/HashFunction)
+    (:foreign-key :hataori-cas-ontology/entityId))
+
+  (cross-relation :hataori-cas-ontology/hataoriCasOntologyToRepositoryAnchor
+    (:from :hataori-cas-ontology/HashFunction)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :hataori-cas-ontology/repositoryAnchorId))
+
+  (cross-relation :hataori-cas-ontology/hataoriCasOntologyToCanonicalParent
+    (:from :hataori-cas-ontology/HashFunction)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :hataori-cas-ontology/canonicalTargetId))
+
+  (action :hataori-cas-ontology/register-content-addressed-function
+    (:target :hataori-cas-ontology/HashFunction)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new content-addressed function by computing its Merkle hash and storing it in the CAS."))
+
+  (action :hataori-cas-ontology/grant-capability-to-function
+    (:target :hataori-cas-ontology/CapabilityGrant)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Grant an explicit capability to a content-addressed function, enabling controlled side effects."))
+
+  (action :hataori-cas-ontology/create-merkle-link
+    (:target :hataori-cas-ontology/MerkleLink)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Establish a deterministic Merkle link between two functions for dependency tracking."))
+
+  (action :hataori-cas-ontology/execute-function-in-runtime
+    (:target :hataori-cas-ontology/RuntimeExecution)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Execute a content-addressed function in the sandboxed runtime with enforced capabilities."))
+
+  (action :hataori-cas-ontology/export-cas-snapshot
+    (:target :hataori-cas-ontology/CasExport)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Export a snapshot of the content-addressed store for distribution and reproducibility."))
+
+)

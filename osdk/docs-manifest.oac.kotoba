@@ -1,0 +1,30 @@
+; Markdown Documentation OaC Manifest for com-junkawasaki/hataori
+; Metadata + SHA-256 index only (full-text-held: false, ADR-0093 safe).
+
+(ontology com.junkawasaki.hataoricasontology.docs
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:authority "com-junkawasaki/hataori")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
+  (:md-count 3)
+  (:full-text-held false)
+
+  (instance :gov/DocumentationArtifact :md/doc-1
+    (:md/path "DESIGN.md")
+    (:md/role :doc)
+    (:md/bytes 6417)
+    (:md/sha256 "ae675795513065c9e6b8e66343bb69b17599da0da86620f8c96595f9a02bf6df"))
+
+  (instance :gov/DocumentationArtifact :md/doc-2
+    (:md/path "README.md")
+    (:md/role :readme)
+    (:md/bytes 9984)
+    (:md/sha256 "1e751eae29ed8404efad2544e63bcc4985d963f83df101ad86f6e91a685c95c6"))
+
+  (instance :gov/DocumentationArtifact :md/doc-3
+    (:md/path "examples/README.md")
+    (:md/role :readme)
+    (:md/bytes 3644)
+    (:md/sha256 "3f1bd486faf2e665fe381e2d11b140c0070374d62d85e149ac7e567dcc530746"))
+
+)
