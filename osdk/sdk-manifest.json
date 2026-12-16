@@ -1,0 +1,94 @@
+{
+  "ontologyRid": "ri.ontology.main.ontology.com-junkawasaki-hataori-v1",
+  "ontologyApiName": "comJunkawasakiHataori",
+  "ontologySha256": "df1212e064bbdf2aaa8a614a3b7598fb6d57d4d8c9cae7479d7d6476dbe45de7",
+  "ontologyMetadataSha256": "34c34b013aff20d4c1766f45d9d1a884c3945386c7fb5bdd6b3feec011216b3b",
+  "sdkTreeSha256": "5593daf8f48297da52a1c587a8612d4303d278e51b37025f2627c82ab775486d",
+  "fileCount": 21,
+  "files": [
+    {
+      "path": "sdk/OntologyMetadata.ts",
+      "sha256": "f40892af4de07c0493a9d2be64a5fc1c39b99ca8fc81953b5aeb28c1612e9051"
+    },
+    {
+      "path": "sdk/index.ts",
+      "sha256": "ea75da016c982ab9f444e649dccf3b7fbd9f09fc320c053402334ba046a01272"
+    },
+    {
+      "path": "sdk/ontology/actions.ts",
+      "sha256": "2bb8974ab4e04f3bd13dc87f89d2467489aade4a3bc84cfccd2f6a2f5e99f6f5"
+    },
+    {
+      "path": "sdk/ontology/actions/createMerkleLink.ts",
+      "sha256": "fe9dd861540bf7ce90afabf5147a85870e00958e9250de1e5fb4d126f25119b0"
+    },
+    {
+      "path": "sdk/ontology/actions/executeFunctionInRuntime.ts",
+      "sha256": "098994b9de51ba829adcdb3d15cd60b86504b528d731a352db12db5d44221fc2"
+    },
+    {
+      "path": "sdk/ontology/actions/exportCasSnapshot.ts",
+      "sha256": "422a8cb35e8b4aa0f1b3e58e5d25e790a9c7a80332c9d6e5a98f9956dd069149"
+    },
+    {
+      "path": "sdk/ontology/actions/grantCapabilityToFunction.ts",
+      "sha256": "954df0c40887a99b5fb11ba5b42a75331cf65f0cb777f17dd7e591cc54c12c28"
+    },
+    {
+      "path": "sdk/ontology/actions/registerContentAddressedFunction.ts",
+      "sha256": "b6e9be0e142519e55ced8763a53726dabc3f8a1e73b081b77078d2b62ac6f36a"
+    },
+    {
+      "path": "sdk/ontology/agents.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "sdk/ontology/interfaces.ts",
+      "sha256": "880015bae18831f601d8d4b2bac91a534e2cc2b1b79c6e75658dbf90cf86e3b5"
+    },
+    {
+      "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
+      "sha256": "ac53fde8353c9801d02af7d3d3bfeb11ad11ae20d715e847a3bde7fb8a24ea8b"
+    },
+    {
+      "path": "sdk/ontology/objects.ts",
+      "sha256": "593885596d6349be0fd5a94fde1d646196c07e14669850645753683b70573bb5"
+    },
+    {
+      "path": "sdk/ontology/objects/CapabilityGrant.ts",
+      "sha256": "53c1bd254f4939ec5582bed85dc7a3c4fa5e0a8ded525c172bfbe4eb8e8ca678"
+    },
+    {
+      "path": "sdk/ontology/objects/CasExport.ts",
+      "sha256": "181b8c2f1b26dded163473ca38a599e2803eeaaf03c22fa34e754331e8ec7353"
+    },
+    {
+      "path": "sdk/ontology/objects/HashFunction.ts",
+      "sha256": "4992e16669635dc90d5b0334d16d899984ce650abcd3d37bb03b4124526094fe"
+    },
+    {
+      "path": "sdk/ontology/objects/MerkleLink.ts",
+      "sha256": "96246387c5485cc0bd453240ce7ae8603c5610e16082dc7652cc239549162b92"
+    },
+    {
+      "path": "sdk/ontology/objects/ProcessNetwork.ts",
+      "sha256": "f529a631fce43ec9119bdcd855c1f0f6e29ed418c6e116793c584799941ac4a1"
+    },
+    {
+      "path": "sdk/ontology/objects/RepositoryAnchor.ts",
+      "sha256": "2909e25d25ce228eb513b47ab5a355aa12d534692b24ac3b2777c3ee069322e1"
+    },
+    {
+      "path": "sdk/ontology/objects/RuntimeExecution.ts",
+      "sha256": "09a4feb64b04bf53b4e8eb48c7431c0870fcdc3d348ddc364a71c4c1e8cdc79c"
+    },
+    {
+      "path": "sdk/ontology/objects/SekaiShushuDomain.ts",
+      "sha256": "9687261621d9341df9dcf1d93f733d008fa38b607edae66bc9f3e5ebee7d81ff"
+    },
+    {
+      "path": "sdk/ontology/queries.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    }
+  ]
+}
